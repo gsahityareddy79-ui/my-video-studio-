@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html
+  lang="en"
+  data-resolution="portrait"
+  data-composition-variables='[{"id":"captions","type":"string","label":"Captions (on or off)","default":"on"}]'
+>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920" />
+  <title>The Empty Gate — Pure-Code Ink Animation (1080x1920 @ 24fps)</title>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #18141E;
+    }
+    #root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #18141E;
+    }
+    #stage-svg {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      display: block;
+    }
+    .cap-font {
+      font-family: "Trebuchet MS", "Arial Black", "Impact", "Liberation Sans", sans-serif;
+      font-weight: 900;
+      letter-spacing: 2.5px;
+      text-anchor: middle;
+      paint-order: stroke fill;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    .title-serif {
+      font-family: "Georgia", "Times New Roman", "Liberation Serif", serif;
+      font-weight: 700;
+      text-anchor: middle;
+      paint-order: stroke fill;
+      stroke-linejoin: round;
+    }
+  </style>
+</head>
+<body>
+  <div
+    id="root"
+    data-composition-id="main"
+    data-start="0"
+    data-duration="30"
+    data-fps="24"
+    data-width="1080"
+    data-height="1920"
+  >
+    <svg
+      id="stage-svg"
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 1080 1920"
+      width="1080"
+      height="1920"
+    >
+      <defs>
+        <!-- Hand-inked boiling outline filter (reseeded at 12fps — animated "on twos") -->
+        <filter id="ink-boil" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB">
+          <feTurbulence id="boil-turb" type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="1" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.4" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="ink-boil-fine" x="-3%" y="-3%" width="106%" height="106%" color-interpolation-filters="sRGB">
+          <feTurbulence id="boil-turb-fine" type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="7" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.9" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+
+        <!-- Dynamic Depth-of-Field Rack Focus Filters -->
+        <filter id="dof-far" x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur id="blur-far" stdDeviation="0" />
+        </filter>
+        <filter id="dof-mid" x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur id="blur-mid" stdDeviation="0" />
+        </filter>
+        <filter id="dof-hero" x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur id="blur-hero" stdDeviation="0" />
+        </filter>
+        <filter id="dof-fg" x="-15%" y="-15%" width="130%" height="130%">
+          <feGaussianBlur id="blur-fg" stdDeviation="0" />
+        </filter>
+
+        <!-- Soft Additive Glow for Lanterns, Sound Waves & Sunrise -->
+        <filter id="soft-glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="12" result="g" />
+          <feMerge>
+            <feMergeNode in="g" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+
+        <!-- Warm Rice-Paper Texture Grain -->
+        <filter id="paper-noise" x="0%" y="0%" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" seed="42" result="grain" />
+          <feColorMatrix type="matrix" values="
+            0.35 0 0 0 0.55
+            0.32 0 0 0 0.50
+            0.25 0 0 0 0.42
+            0    0 0 0.14 0" />
+        </filter>
+
+        <!-- Scene Palettes & Gradients -->
+        <linearGradient id="sky-siege" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#141829" />
+          <stop offset="48%" stop-color="#292A44" />
+          <stop offset="78%" stop-color="#6B373B" />
+          <stop offset="100%" stop-color="#B0533C" />
+        </linearGradient>
+        <linearGradient id="sky-gate" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1A2036" />
+          <stop offset="52%" stop-color="#3F4260" />
+          <stop offset="85%" stop-color="#BA7A54" />
+          <stop offset="100%" stop-color="#DFB07C" />
+        </linearGradient>
+        <linearGradient id="sky-tower" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#161D35" />
+          <stop offset="42%" stop-color="#2C3554" />
+          <stop offset="76%" stop-color="#764C54" />
+          <stop offset="100%" stop-color="#CC855B" />
+        </linearGradient>
+        <linearGradient id="sky-panic" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#130E18" />
+          <stop offset="55%" stop-color="#35161E" />
+          <stop offset="100%" stop-color="#6E1E22" />
+        </linearGradient>
+        <linearGradient id="sky-retreat" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#232236" />
+          <stop offset="55%" stop-color="#5B393E" />
+          <stop offset="100%" stop-color="#C88D5F" />
+        </linearGradient>
+        <linearGradient id="sky-dawn" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2D233D" />
+          <stop offset="32%" stop-color="#9A423C" />
+          <stop offset="68%" stop-color="#E59B4E" />
+          <stop offset="100%" stop-color="#F8DFAB" />
+        </linearGradient>
+        <radialGradient id="sun-orb" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#FFF5D6" stop-opacity="0.98" />
+          <stop offset="45%" stop-color="#F7C363" stop-opacity="0.82" />
+          <stop offset="100%" stop-color="#D95D39" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="godray-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FCE5B0" stop-opacity="0.34" />
+          <stop offset="100%" stop-color="#FCE5B0" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id="crimson-pillar" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#5A1516" />
+          <stop offset="38%" stop-color="#B83025" />
+          <stop offset="72%" stop-color="#92221C" />
+          <stop offset="100%" stop-color="#3F0F12" />
+        </linearGradient>
+        <linearGradient id="stone-wall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#4A4554" />
+          <stop offset="100%" stop-color="#282532" />
+        </linearGradient>
+        <linearGradient id="robe-ivory" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#F7F0DF" />
+          <stop offset="62%" stop-color="#D9D3C3" />
+          <stop offset="100%" stop-color="#9FA6A2" />
+        </linearGradient>
+        <linearGradient id="armor-dark" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#3C3546" />
+          <stop offset="50%" stop-color="#221D2A" />
+          <stop offset="100%" stop-color="#14111A" />
+        </linearGradient>
+        <radialGradient id="vignette-grad" cx="50%" cy="46%" r="65%">
+          <stop offset="55%" stop-color="#14101A" stop-opacity="0" />
+          <stop offset="100%" stop-color="#14101A" stop-opacity="0.58" />
+        </radialGradient>
+        <linearGradient id="gold-metal" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FFF0BC" />
+          <stop offset="50%" stop-color="#E7B34B" />
+          <stop offset="100%" stop-color="#A66B22" />
+        </linearGradient>
+      </defs>
+
+      <!-- Scene Root Layers -->
+      <g id="scene-sky"></g>
+      <g id="camera-rig">
+        <g id="layer-far" filter="url(#dof-far)"></g>
+        <g id="layer-mid" filter="url(#dof-mid)"></g>
+        <g id="layer-hero" filter="url(#dof-hero)"></g>
+        <g id="layer-fg" filter="url(#dof-fg)"></g>
+      </g>
+      <g id="layer-atmos"></g>
+      <g id="layer-wipe"></g>
+
+      <!-- Tactile Paper Grain & Soft Ink Vignette -->
+      <rect width="1080" height="1920" filter="url(#paper-noise)" opacity="0.55" style="mix-blend-mode:multiply;pointer-events:none" />
+      <rect width="1080" height="1920" fill="url(#vignette-grad)" style="pointer-events:none" />
+
+      <!-- Safe-Zone Captions & Title Overlay -->
+      <g id="layer-ui"></g>
+    </svg>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    // =========================================================================
+    // 1. PURE DETERMINISTIC MATH, EASING & SPRING ENGINE (100% Seeded & Deterministic)
+    // =========================================================================
+    const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const seg = (t, a, b) => clamp((t - a) / Math.max(1e-6, b - a));
+    const easeInOut = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+    const easeOutCubic = (x) => 1 - Math.pow(1 - clamp(x), 3);
+    const easeInCubic = (x) => Math.pow(clamp(x), 3);
+    const easeOutExpo = (x) => { x = clamp(x); return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x); };
+    const easeOutBack = (x, s = 1.7) => {
+      x = clamp(x);
+      return 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2);
+    };
+    const spring = (t, t0, decay = 7, freq = 18) => {
+      if (t <= t0) return 0;
+      const dt = t - t0;
+      return Math.exp(-decay * dt) * Math.sin(freq * dt);
+    };
+    const hash = (i) => {
+      const x = Math.sin(i * 127.1 + 311.7) * 43758.5453123;
+      return x - Math.floor(x);
+    };
+    const shakeXY = (t, t0, dur, amp) => {
+      if (t < t0 || t > t0 + dur) return [0, 0];
+      const k = 1 - (t - t0) / dur;
+      const f = Math.floor(t * 48);
+      return [
+        (hash(f * 3.1) * 2 - 1) * amp * k * k,
+        (hash(f * 7.7 + 19) * 2 - 1) * amp * k * k
+      ];
+    };
+    const f2 = (n) => (Math.round(n * 100) / 100).toString();
+
+    // =========================================================================
+    // 2. PERFECT-FREEHAND INSPIRED TAPERED CALLIGRAPHIC INK ENGINE
+    //    Converts centerline points [[x,y,p?], ...] into variable-width SVG paths
+    // =========================================================================
+    function brushPath(rawPts, opts = {}) {
+      if (!rawPts || rawPts.length < 2) return "";
+      const size = opts.size ?? 10;
+      const thinning = opts.thinning ?? 0.6;
+      const taperStart = opts.taperStart ?? 0.25;
+      const taperEnd = opts.taperEnd ?? 0.35;
+
+      // Subdivide slightly for smooth organic curvature
+      const pts = [];
+      for (let i = 0; i < rawPts.length; i++) {
+        const a = rawPts[i];
+        pts.push([a[0], a[1], a[2] ?? 0.5]);
+        if (i < rawPts.length - 1) {
+          const b = rawPts[i + 1];
+          pts.push([
+            (a[0] + b[0]) * 0.5,
+            (a[1] + b[1]) * 0.5,
+            ((a[2] ?? 0.5) + (b[2] ?? 0.5)) * 0.5
+          ]);
+        }
+      }
+
+      // Compute cumulative arc length
+      const lens = [0];
+      let total = 0;
+      for (let i = 1; i < pts.length; i++) {
+        total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+        lens.push(total);
+      }
+      if (total < 1e-4) return "";
+
+      const left = [];
+      const right = [];
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        const prev = pts[Math.max(0, i - 1)];
+        const next = pts[Math.min(pts.length - 1, i + 1)];
+        let dx = next[0] - prev[0];
+        let dy = next[1] - prev[1];
+        const d = Math.hypot(dx, dy) || 1;
+        dx /= d; dy /= d;
+        const nx = -dy, ny = dx;
+
+        const u = lens[i] / total;
+        let taper = 1;
+        if (taperStart > 0 && u < taperStart) taper *= easeOutCubic(u / taperStart);
+        if (taperEnd > 0 && (1 - u) < taperEnd) taper *= easeOutCubic((1 - u) / taperEnd);
+
+        const r = Math.max(0.35, size * (0.5 - thinning * (0.5 - p[2])) * taper);
+        left.push([p[0] + nx * r, p[1] + ny * r]);
+        right.push([p[0] - nx * r, p[1] - ny * r]);
+      }
+
+      const ring = left.concat(right.reverse());
+      let dStr = `M${f2(ring[0][0])},${f2(ring[0][1])}`;
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i];
+        const b = ring[(i + 1) % ring.length];
+        dStr += ` Q${f2(a[0])},${f2(a[1])} ${f2((a[0] + b[0]) * 0.5)},${f2((a[1] + b[1]) * 0.5)}`;
+      }
+      return dStr + " Z";
+    }
+
+    // Helper to build crisp SVG strings
+    const INK = "#18141E";
+    const PAPER = "#F5ECDA";
+    const CRIMSON = "#C43428";
+    const GOLD = "#F0BA52";
+    const JADE = "#8FA9A0";
+
+    function pathTag(d, fill = INK, stroke = "none", sw = 0, extra = "") {
+      return `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
+    }
+
+    // Curved pagoda roof silhouette helper
+    function pagodaRoof(cx, y, halfW, height, fill = "#231E2D", accent = "#453B52") {
+      const tipUp = height * 0.34;
+      const d = `M${f2(cx - halfW)},${f2(y - tipUp)}
+        Q${f2(cx - halfW * 0.55)},${f2(y + height * 0.12)} ${f2(cx)},${f2(y - height)}
+        Q${f2(cx + halfW * 0.55)},${f2(y + height * 0.12)} ${f2(cx + halfW)},${f2(y - tipUp)}
+        L${f2(cx + halfW * 0.86)},${f2(y + height * 0.16)}
+        Q${f2(cx)},${f2(y + height * 0.02)} ${f2(cx - halfW * 0.86)},${f2(y + height * 0.16)} Z`;
+      // Curved top ridge stroke
+      const ridge = brushPath([
+        [cx - halfW * 1.03, y - tipUp - 4, 0.2],
+        [cx - halfW * 0.5, y - height * 0.32, 0.7],
+        [cx, y - height - 2, 0.9],
+        [cx + halfW * 0.5, y - height * 0.32, 0.7],
+        [cx + halfW * 1.03, y - tipUp - 4, 0.2]
+      ], { size: 10, taperStart: 0.18, taperEnd: 0.18 });
+      // Subtle tile ribs
+      let ribs = "";
+      for (let i = -5; i <= 5; i++) {
+        const rx = cx + (i / 5.5) * halfW * 0.78;
+        ribs += `<line x1="${f2(cx + (i / 6.5) * halfW * 0.35)}" y1="${f2(y - height * 0.78)}" x2="${f2(rx)}" y2="${f2(y + height * 0.11)}" stroke="${accent}" stroke-width="2.5" opacity="0.55"/>`;
+      }
+      return pathTag(d, fill, INK, 4.5) + ribs + pathTag(ridge, INK);
+    }
+
+    // Hanging red lantern with damped pendulum sway
+    function drawLantern(x, y, scale, angleDeg, glowAmt = 0.75) {
+      return `
+        <g transform="translate(${f2(x)},${f2(y)}) rotate(${f2(angleDeg)}) scale(${f2(scale)})">
+          <line x1="0" y1="0" x2="0" y2="28" stroke="${INK}" stroke-width="4"/>
+          <circle cx="0" cy="60" r="56" fill="#FF9E44" opacity="${f2(0.22 * glowAmt)}" filter="url(#soft-glow)"/>
+          <ellipse cx="0" cy="60" rx="28" ry="34" fill="#D83B28" stroke="${INK}" stroke-width="4.5"/>
+          <ellipse cx="0" cy="60" rx="14" ry="33" fill="none" stroke="#851A16" stroke-width="2.5" opacity="0.7"/>
+          <ellipse cx="-6" cy="54" rx="9" ry="15" fill="#FDE08D" opacity="0.52"/>
+          <rect x="-14" y="23" width="28" height="9" rx="2" fill="${INK}"/>
+          <rect x="-12" y="90" width="24" height="8" rx="2" fill="${INK}"/>
+          <path d="M-4,98 Q-7,118 -3,134 M0,98 Q2,120 0,138 M4,98 Q8,118 5,134" stroke="#E5A93B" stroke-width="3" fill="none"/>
+        </g>`;
+    }
+
+    // Layered jagged mountain range silhouette
+    function mountainRange(baseY, seedOffset, fill, amp = 240, count = 9, shiftX = 0) {
+      let d = `M${f2(-200 + shiftX)},1960 L${f2(-200 + shiftX)},${f2(baseY)}`;
+      const span = 1520;
+      for (let i = 0; i <= count; i++) {
+        const px = -200 + shiftX + (i / count) * span;
+        const h = amp * (0.35 + 0.65 * hash(seedOffset + i * 3.7));
+        const peakY = baseY - h;
+        const midX = px + (span / count) * 0.45;
+        const dipY = baseY - h * (0.25 + 0.35 * hash(seedOffset + i * 9.1));
+        d += ` L${f2(px)},${f2(peakY)} L${f2(midX)},${f2(dipY)}`;
+      }
+      d += ` L${f2(1380 + shiftX)},1960 Z`;
+      return pathTag(d, fill, INK, 3, 'opacity="0.96"');
+    }
+
+    // Diagonal volumetric god-rays
+    function drawGodRays(t, opacity = 0.7, angle = -22, tint = "#FCE5B0") {
+      let s = `<g opacity="${f2(opacity)}" style="mix-blend-mode:screen">`;
+      const beams = [
+        { x: 180, w: 150, sp: 14 },
+        { x: 470, w: 230, sp: -10 },
+        { x: 820, w: 170, sp: 12 }
+      ];
+      beams.forEach((b, i) => {
+        const drift = Math.sin(t * 0.45 + i * 2.1) * b.sp;
+        s += `<rect x="${f2(b.x + drift)}" y="-260" width="${b.w}" height="2450" fill="url(#godray-grad)" transform="rotate(${angle} 540 960)"/>`;
+      });
+      return s + "</g>";
+    }
+
+    // Floating dust motes & embers (pure deterministic hash)
+    function drawParticles(t, count, color, yMin, yMax, speedX = 28, speedY = -22, sizeBase = 4.5) {
+      let s = "";
+      for (let i = 0; i < count; i++) {
+        const x0 = hash(i * 11.3) * 1160 - 40;
+        const y0 = yMin + hash(i * 17.9) * (yMax - yMin);
+        const r = sizeBase * (0.45 + hash(i * 23.1) * 1.15);
+        const px = ((x0 + t * speedX * (0.6 + hash(i * 5.7))) % 1160 + 1160) % 1160 - 40;
+        const py = yMin + (((y0 - yMin) + t * speedY * (0.6 + hash(i * 8.3))) % (yMax - yMin) + (yMax - yMin)) % (yMax - yMin);
+        const op = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 3.1 + i * 1.9));
+        s += `<circle cx="${f2(px)}" cy="${f2(py)}" r="${f2(r)}" fill="${color}" opacity="${f2(op)}"/>`;
+      }
+      return s;
+    }
+
+    // =========================================================================
+    // 3. CHARACTER ART RIGS (Samurai-Jack Graphic Ink Silhouettes + Acted Faces)
+    // =========================================================================
+
+    // STRATEGIST (Zhuge Liang) seated playing guqin on tower balcony (Scene 3)
+    function drawStrategistSeated(cx, cy, scale, t, lt) {
+      const breathe = Math.sin(t * 2.4) * 3.5;
+      const pluckL = Math.sin(t * 6.5) * 7;
+      const pluckR = Math.cos(t * 8.2) * 9;
+      const beardSway = Math.sin(t * 2.1 + 0.5) * 6;
+      const ribbonSway = Math.sin(t * 2.8) * 14;
+      const browLift = Math.sin(lt * 1.4) * 2.5;
+
+      // Flowing inner/outer white-celadon robes
+      const robeBody = `
+        M-148,175 Q-135,55 -75,-15 L-38,-55 L38,-55 L78,-12 Q142,58 156,175 Z`;
+      const celadonLapel = `
+        M-42,-55 L0,45 L42,-55 L26,-60 L0,14 L-26,-60 Z`;
+      const sleeveL = `
+        M-85,-10 Q-145,45 -135,120 Q-80,142 -28,108 L-45,45 Z`;
+      const sleeveR = `
+        M85,-10 Q150,42 138,118 Q84,142 32,108 L48,45 Z`;
+
+      // Tapered robe folds using calligraphic brushPath
+      const fold1 = brushPath([[-65, 22, 0.3], [-42, 88, 0.8], [-22, 162, 0.2]], { size: 7 });
+      const fold2 = brushPath([[62, 24, 0.3], [46, 94, 0.8], [28, 165, 0.2]], { size: 7 });
+
+      // Angular refined face
+      const head = `
+        M-36,-142 Q-38,-178 0,-182 Q38,-178 36,-142 L31,-94 Q16,-62 0,-56 Q-16,-62 -31,-94 Z`;
+      // Scholar's dark silk cap (Lun Jin) with jade clasp & trailing ribbons
+      const crown = `
+        M-41,-152 L-35,-214 Q0,-228 35,-214 L41,-152 Q0,-166 -41,-152 Z`;
+      const hatRibbonL = brushPath([
+        [-38, -155, 0.8],
+        [-75 + ribbonSway * 0.4, -120, 0.6],
+        [-105 + ribbonSway, -65, 0.2]
+      ], { size: 11, taperStart: 0.1, taperEnd: 0.4 });
+      const hatRibbonR = brushPath([
+        [38, -155, 0.8],
+        [72 + ribbonSway * 0.5, -118, 0.6],
+        [98 + ribbonSway * 1.1, -68, 0.2]
+      ], { size: 11, taperStart: 0.1, taperEnd: 0.4 });
+
+      // Serene closed/half-lidded eyes + calligraphic brows + flowing ink beard
+      const browL = brushPath([[-26, -133 - browLift, 0.3], [-12, -138 - browLift, 0.8], [-5, -134, 0.4]], { size: 5.5 });
+      const browR = brushPath([[5, -134, 0.4], [12, -138 - browLift, 0.8], [26, -133 - browLift, 0.3]], { size: 5.5 });
+      const eyeL = brushPath([[-24, -121, 0.3], [-14, -118, 0.7], [-6, -121, 0.3]], { size: 4.5 });
+      const eyeR = brushPath([[6, -121, 0.3], [14, -118, 0.7], [24, -121, 0.3]], { size: 4.5 });
+      const smirk = brushPath([[-10, -88, 0.3], [0, -85, 0.7], [11, -89, 0.4]], { size: 4 });
+      const beard = brushPath([
+        [0, -64, 0.85],
+        [beardSway * 0.35, -14, 0.75],
+        [beardSway, 46, 0.2]
+      ], { size: 16, taperStart: 0.1, taperEnd: 0.5 });
+      const mustL = brushPath([[-6, -96, 0.6], [-20, -90, 0.5], [-28 + beardSway * 0.2, -76, 0.2]], { size: 5.5 });
+      const mustR = brushPath([[6, -96, 0.6], [20, -90, 0.5], [28 + beardSway * 0.2, -76, 0.2]], { size: 5.5 });
+
+      // 7-string Guqin (wooden zither on carved lacquer stand) + plucking hands
+      const guqin = `
+        <g transform="translate(0, 128)">
+          <rect x="-170" y="18" width="340" height="22" rx="4" fill="#4E241C" stroke="${INK}" stroke-width="4.5"/>
+          <path d="M-195,-6 L185,-12 L202,4 L185,18 L-195,14 Q-212,4 -195,-6 Z" fill="#6E2E21" stroke="${INK}" stroke-width="5"/>
+          <line x1="-180" y1="-2" x2="180" y2="-4" stroke="#F4D38B" stroke-width="2" opacity="0.85"/>
+          <line x1="-180" y1="3" x2="180" y2="2" stroke="#F4D38B" stroke-width="2" opacity="0.85"/>
+          <line x1="-180" y1="8" x2="180" y2="8" stroke="#F4D38B" stroke-width="2" opacity="0.85"/>
+          <!-- Plucking hands -->
+          <ellipse cx="${f2(-62 + pluckL * 0.5)}" cy="${f2(-8 + pluckL * 0.4)}" rx="18" ry="11" fill="#F2D7BC" stroke="${INK}" stroke-width="4"/>
+          <ellipse cx="${f2(58 + pluckR * 0.5)}" cy="${f2(-10 + pluckR * 0.5)}" rx="18" ry="11" fill="#F2D7BC" stroke="${INK}" stroke-width="4"/>
+        </g>`;
+
+      // Rising calligraphic incense smoke ribbon from bronze burner
+      const smokePts = [];
+      for (let i = 0; i <= 10; i++) {
+        const u = i / 10;
+        const sx = 225 + Math.sin(u * 5.2 - t * 2.4) * (12 + u * 26);
+        const sy = 105 - u * 310;
+        smokePts.push([sx, sy, 0.25 + (1 - u) * 0.65]);
+      }
+      const smoke = pathTag(brushPath(smokePts, { size: 15, taperStart: 0.2, taperEnd: 0.5 }), "#F6EFE0", "none", 0, 'opacity="0.48"');
+      const burner = `
+        <g transform="translate(225, 128)">
+          <ellipse cx="0" cy="4" rx="28" ry="18" fill="#B58A43" stroke="${INK}" stroke-width="4"/>
+          <rect x="-20" y="-12" width="40" height="10" rx="3" fill="#8C652A" stroke="${INK}" stroke-width="3.5"/>
+          <line x1="-14" y1="18" x2="-20" y2="34" stroke="${INK}" stroke-width="5"/>
+          <line x1="14" y1="18" x2="20" y2="34" stroke="${INK}" stroke-width="5"/>
+        </g>`;
+
+      return `
+        <g transform="translate(${f2(cx)},${f2(cy + breathe)}) scale(${f2(scale)})" filter="url(#ink-boil)">
+          ${smoke}
+          ${pathTag(hatRibbonL, "#242230")}
+          ${pathTag(hatRibbonR, "#242230")}
+          ${pathTag(robeBody, "url(#robe-ivory)", INK, 5.5)}
+          ${pathTag(celadonLapel, "#4B6767", INK, 4)}
+          ${pathTag(fold1, "#6C7274")}
+          ${pathTag(fold2, "#6C7274")}
+          ${pathTag(sleeveL, "#EDE5D3", INK, 5)}
+          ${pathTag(sleeveR, "#EDE5D3", INK, 5)}
+          <g transform="translate(0, ${f2(breathe * 0.45)})">
+            ${pathTag(head, "#F4DBC1", INK, 5)}
+            ${pathTag(crown, "#232130", INK, 5)}
+            <rect x="-41" y="-160" width="82" height="13" fill="#3C4E52" stroke="${INK}" stroke-width="3.5"/>
+            <circle cx="0" cy="-154" r="9" fill="#9FD3C0" stroke="${INK}" stroke-width="3.5"/>
+            ${pathTag(browL, INK)}
+            ${pathTag(browR, INK)}
+            ${pathTag(eyeL, INK)}
+            ${pathTag(eyeR, INK)}
+            ${pathTag(smirk, "#7D4838")}
+            ${pathTag(mustL, INK)}
+            ${pathTag(mustR, INK)}
+            ${pathTag(beard, INK)}
+          </g>
+          ${guqin}
+          ${burner}
+        </g>`;
+    }
+
+    // WARLORD (Sima Yi) Extreme Close-Up with Acted Take, Pupils & Sweat Drop (Scene 4)
+    function drawWarlordCloseUp(cx, cy, t, lt) {
+      // Emotional timeline:
+      // 0.0–1.5s: Suspicious narrowed glare
+      // 1.5–1.8s: Anticipation squint + squash
+      // 1.8–6.0s: Explosive panic take (eyes pop wide, pupils shrink & jitter, sweat drop arcs)
+      const anticipate = seg(lt, 1.45, 1.75) * (1 - seg(lt, 1.75, 1.92));
+      const panic = easeOutBack(seg(lt, 1.78, 2.15), 1.4);
+      const takeSpring = spring(lt, 1.82, 8, 24);
+      const sx = 1 + anticipate * 0.05 - takeSpring * 0.07;
+      const sy = 1 - anticipate * 0.06 + takeSpring * 0.08;
+      const breath = Math.sin(t * 3.8) * 3;
+      const jitterX = panic > 0.5 ? (hash(Math.floor(t * 24) * 5.3) * 2 - 1) * 4 * panic : 0;
+
+      // Armored shoulders & flared crimson pauldrons
+      const armor = `
+        M-410,490 L-360,190 Q-260,115 -140,120 L140,120 Q260,115 360,190 L410,490 Z`;
+      const pauldronL = `M-385,220 Q-320,90 -150,125 L-175,275 Q-295,295 -385,220 Z`;
+      const pauldronR = `M385,220 Q320,90 150,125 L175,275 Q295,295 385,220 Z`;
+      const scarf = `M-155,115 Q0,185 155,115 L140,210 Q0,275 -140,210 Z`;
+
+      // Broad angular warrior face (warm weathered terracotta skin)
+      const face = `
+        M-165,-165 Q-175,-270 0,-285 Q175,-270 165,-165 L148,18 Q95,125 0,142 Q-95,125 -148,18 Z`;
+
+      // Ornate horned war helmet + crimson crest plume
+      const helmet = `
+        M-205,-145 Q-190,-335 0,-355 Q190,-335 205,-145 Q95,-198 0,-202 Q-95,-198 -205,-145 Z`;
+      const plumeSway = Math.sin(t * 4.2) * 18;
+      const plume = brushPath([
+        [0, -350, 0.9],
+        [-25 + plumeSway * 0.5, -450, 0.7],
+        [-85 + plumeSway, -520, 0.2]
+      ], { size: 58, taperStart: 0.1, taperEnd: 0.45 });
+
+      // Face blush / panic flush rising from cheeks
+      const blushOp = clamp(0.18 + panic * 0.48);
+
+      // Eyes: transform smoothly from suspicious slits -> anticipation squeeze -> wide terrified orbs!
+      let eyesMarkup = "";
+      if (anticipate > 0.35 && lt < 1.82) {
+        // Squeezed anticipation "> <"
+        eyesMarkup += pathTag(brushPath([[-112, -88, 0.6], [-48, -68, 0.9], [-108, -48, 0.5]], { size: 14 }), INK);
+        eyesMarkup += pathTag(brushPath([[112, -88, 0.6], [48, -68, 0.9], [108, -48, 0.5]], { size: 14 }), INK);
+      } else {
+        const eyeOpenH = lerp(16, 52, clamp(panic));
+        const pupilR = lerp(17, 9.5, clamp(panic));
+        const eyeJit = panic > 0.4 ? (hash(Math.floor(t * 24) * 13.7) * 2 - 1) * 3.5 : 0;
+        [-78, 78].forEach((ex, idx) => {
+          const sgn = idx === 0 ? -1 : 1;
+          // Eye white
+          eyesMarkup += `<ellipse cx="${ex}" cy="-68" rx="44" ry="${f2(eyeOpenH)}" fill="#FAF3E2" stroke="${INK}" stroke-width="7"/>`;
+          // Red panic veins in sclera
+          if (panic > 0.3) {
+            eyesMarkup += `<path d="M${ex + sgn * 38},-68 L${ex + sgn * 22},-74 M${ex + sgn * 36},-60 L${ex + sgn * 20},-62" stroke="${CRIMSON}" stroke-width="3.5" opacity="${f2(panic * 0.85)}"/>`;
+          }
+          // Shrinking trembling pupil
+          eyesMarkup += `<circle cx="${f2(ex + eyeJit)}" cy="${f2(-66 + eyeJit * 0.6)}" r="${f2(pupilR)}" fill="${INK}"/>`;
+          eyesMarkup += `<circle cx="${f2(ex - 4 + eyeJit)}" cy="${f2(-71 + eyeJit * 0.6)}" r="3.5" fill="#FAF3E2"/>`;
+        });
+      }
+
+      // Fierce jagged eyebrows shifting from angry V down to shocked high arch!
+      const browOuterY = lerp(-128, -148, clamp(panic));
+      const browInnerY = lerp(-92, -135, clamp(panic));
+      const browL = brushPath([[-134, browOuterY, 0.3], [-82, browOuterY - 12, 0.9], [-24, browInnerY, 0.7]], { size: 22 });
+      const browR = brushPath([[24, browInnerY, 0.7], [82, browOuterY - 12, 0.9], [134, browOuterY, 0.3]], { size: 22 });
+
+      // Sweeping calligraphic mustache & jagged beard
+      const mustL = brushPath([[-10, 12, 0.8], [-72, 6, 0.75], [-145, 34, 0.3], [-172, 16, 0.15]], { size: 24, taperEnd: 0.4 });
+      const mustR = brushPath([[10, 12, 0.8], [72, 6, 0.75], [145, 34, 0.3], [172, 16, 0.15]], { size: 24, taperEnd: 0.4 });
+      const mouthOpen = lerp(6, 32, clamp(panic));
+      const mouth = `<ellipse cx="0" cy="48" rx="${f2(lerp(28, 38, clamp(panic)))}" ry="${f2(mouthOpen)}" fill="#3B1117" stroke="${INK}" stroke-width="5.5"/>`;
+
+      // Glossy animated sweat drop arcing down right temple after panic lands
+      let sweat = "";
+      const swP = seg(lt, 2.25, 4.1);
+      if (swP > 0 && swP < 1) {
+        const syDrop = lerp(-165, 25, easeInCubic(swP));
+        const sOp = seg(swP, 0, 0.15) * (1 - seg(swP, 0.85, 1));
+        sweat = `
+          <g transform="translate(128, ${f2(syDrop)})" opacity="${f2(sOp)}">
+            <path d="M0,-28 Q18,4 16,18 A16,16 0 1,1 -16,18 Q-18,4 0,-28 Z" fill="#A8DCED" stroke="${INK}" stroke-width="4"/>
+            <ellipse cx="-5" cy="12" rx="4" ry="8" fill="#FAF3E2" opacity="0.85"/>
+          </g>`;
+      }
+
+      return `
+        <g transform="translate(${f2(cx + jitterX)},${f2(cy + breath)}) scale(${f2(sx)},${f2(sy)})" filter="url(#ink-boil)">
+          ${pathTag(plume, CRIMSON, INK, 5)}
+          ${pathTag(armor, "url(#armor-dark)", INK, 7)}
+          ${pathTag(pauldronL, "#9A231E", INK, 6.5)}
+          ${pathTag(pauldronR, "#9A231E", INK, 6.5)}
+          ${pathTag(scarf, CRIMSON, INK, 6)}
+          ${pathTag(face, "#DFA483", INK, 7)}
+          <!-- Panic blush patches -->
+          <ellipse cx="-92" cy="-8" rx="42" ry="22" fill="#C94134" opacity="${f2(blushOp)}"/>
+          <ellipse cx="92" cy="-8" rx="42" ry="22" fill="#C94134" opacity="${f2(blushOp)}"/>
+          <!-- Nose & brow tension lines -->
+          <path d="M-8,-54 L-14,-6 L14,-6" fill="none" stroke="${INK}" stroke-width="5.5" stroke-linecap="round"/>
+          ${eyesMarkup}
+          ${pathTag(browL, INK)}
+          ${pathTag(browR, INK)}
+          ${mouth}
+          ${pathTag(mustL, INK)}
+          ${pathTag(mustR, INK)}
+          ${pathTag(helmet, "url(#armor-dark)", INK, 7)}
+          <!-- Gold helmet brow plate & centerpiece -->
+          <path d="M-196,-150 Q0,-206 196,-150 L185,-124 Q0,-176 -185,-124 Z" fill="url(#gold-metal)" stroke="${INK}" stroke-width="5"/>
+          <polygon points="0,-242 22,-195 0,-156 -22,-195" fill="url(#gold-metal)" stroke="${INK}" stroke-width="4.5"/>
+          ${sweat}
+        </g>`;
+    }
+
+    // Small village sweeper at open city gate (Scene 2)
+    function drawSweeper(x, y, scale, dir, t, phase) {
+      const sweep = Math.sin(t * 4.8 + phase);
+      const armRot = sweep * 24;
+      const bodyBob = Math.abs(sweep) * 4;
+      return `
+        <g transform="translate(${f2(x)},${f2(y + bodyBob)}) scale(${f2(dir * scale)},${f2(scale)})" filter="url(#ink-boil-fine)">
+          <ellipse cx="0" cy="72" rx="34" ry="8" fill="${INK}" opacity="0.28"/>
+          <!-- Tunic & conical straw hat -->
+          <path d="M-24,68 L-18,-2 Q0,-12 20,2 L26,68 Z" fill="#8C7A5B" stroke="${INK}" stroke-width="4.5"/>
+          <circle cx="4" cy="-20" r="16" fill="#E8C6A2" stroke="${INK}" stroke-width="4"/>
+          <path d="M-38,-22 L4,-46 L46,-22 Q4,-14 -38,-22 Z" fill="#D8B36A" stroke="${INK}" stroke-width="4"/>
+          <!-- Sweeping broom arm -->
+          <g transform="translate(8, 8) rotate(${f2(armRot)})">
+            <line x1="-10" y1="0" x2="36" y2="66" stroke="#5A3921" stroke-width="6" stroke-linecap="round"/>
+            <path d="M24,54 L52,58 L46,82 L18,76 Z" fill="#C9A258" stroke="${INK}" stroke-width="3.5"/>
+          </g>
+        </g>`;
+    }
+
+    // Phantom glowing-eyed ambush archer silhouette inside Warlord's mind (Scene 4)
+    function drawPhantomArcher(x, y, scale, dir, opacity) {
+      return `
+        <g transform="translate(${f2(x)},${f2(y)}) scale(${f2(dir * scale)},${f2(scale)})" opacity="${f2(opacity)}">
+          <path d="M-40,120 L-32,-20 Q0,-45 34,-15 L44,120 Z" fill="#120911"/>
+          <circle cx="4" cy="-54" r="24" fill="#120911"/>
+          <path d="M-24,-62 L4,-88 L30,-62 Z" fill="#120911"/>
+          <!-- Glowing crimson eyes -->
+          <polygon points="8,-58 22,-55 10,-50" fill="#FF3A2D" filter="url(#soft-glow)"/>
+          <!-- Drawn recurve bow & arrow -->
+          <path d="M48,-76 Q88,-10 48,58" fill="none" stroke="#FF4A38" stroke-width="6"/>
+          <line x1="48" y1="-76" x2="12" y2="-10" stroke="#F8C996" stroke-width="2" opacity="0.7"/>
+          <line x1="48" y1="58" x2="12" y2="-10" stroke="#F8C996" stroke-width="2" opacity="0.7"/>
+          <line x1="12" y1="-10" x2="108" y2="-10" stroke="#FF5844" stroke-width="4"/>
+          <polygon points="118,-10 98,-18 98,-2" fill="#FF5844"/>
+        </g>`;
+    }
+
+    // =========================================================================
+    // 4. TIMED EDITORIAL CAPTIONS (Mobile Safe Zone y=1455–1535, Zero Typos)
+    // =========================================================================
+    const CAPTIONS = [
+      { a: 0.25, b: 2.25, l1: "150,000 SOLDIERS", l2: "MARCHED ON ONE CITY.", hi: "150,000", col: "#FF5242" },
+      { a: 2.35, b: 4.45, l1: "INSIDE THE WALLS?", l2: "ALMOST NO ARMY LEFT.", hi: "NO ARMY", col: "#FF5242" },
+      { a: 4.65, b: 7.05, l1: "THE GENERAL EXPECTED", l2: "A DESPERATE FIGHT.", hi: "FIGHT.", col: "#F5C257" },
+      { a: 7.15, b: 9.45, l1: "INSTEAD, THE GATES", l2: "STOOD WIDE OPEN.", hi: "WIDE OPEN.", col: "#F5C257" },
+      { a: 9.85, b: 12.60, l1: "AND ON THE WATCHTOWER", l2: "ABOVE THE EMPTY STREET...", hi: "WATCHTOWER", col: "#F5C257" },
+      { a: 12.70, b: 15.40, l1: "ONE UNARMED MAN", l2: "CALMLY PLAYED MUSIC.", hi: "ONE UNARMED MAN", col: "#F5C257" },
+      { a: 15.70, b: 18.20, l1: "\"HE NEVER TAKES RISKS...\"", l2: "THE GENERAL FROZE.", hi: "FROZE.", col: "#FF5242" },
+      { a: 18.30, b: 21.40, l1: "\"THIS HAS TO BE", l2: "A DEADLY AMBUSH!\"", hi: "AMBUSH!", col: "#FF5242" },
+      { a: 21.65, b: 25.80, l1: "TERRIFIED OF A TRAP,", l2: "HE ORDERED FULL RETREAT.", hi: "FULL RETREAT.", col: "#FF5242" },
+      { a: 26.25, b: 28.00, l1: "HE DEFEATED AN ARMY", l2: "WITHOUT DRAWING A SWORD.", hi: "WITHOUT DRAWING A SWORD.", col: "#F5C257" }
+    ];
+
+    function renderCaptionLine(text, y, hi, hiCol, scale, opacity) {
+      if (!hi || !text.includes(hi)) {
+        return `<text x="540" y="${y}" font-size="58" fill="#FAF3E2" stroke="${INK}" stroke-width="15" class="cap-font" opacity="${f2(opacity)}" transform="translate(540,${y}) scale(${f2(scale)}) translate(-540,-${y})">${text}</text>`;
+      }
+      const parts = text.split(hi);
+      return `<text x="540" y="${y}" font-size="58" fill="#FAF3E2" stroke="${INK}" stroke-width="15" class="cap-font" opacity="${f2(opacity)}" transform="translate(540,${y}) scale(${f2(scale)}) translate(-540,-${y})">${parts[0]}<tspan fill="${hiCol}">${hi}</tspan>${parts[1]}</text>`;
+    }
+
+    function renderCaptions(t) {
+      let showCaps = true;
+      try {
+        if (window.__hyperframes && typeof window.__hyperframes.getVariables === "function") {
+          const v = window.__hyperframes.getVariables();
+          if (v && String(v.captions).toLowerCase() === "off") showCaps = false;
+        }
+      } catch (_) {}
+      if (!showCaps) return "";
+
+      const active = CAPTIONS.find((c) => t >= c.a && t < c.b);
+      if (!active) return "";
+      const enter = easeOutBack(seg(t, active.a, active.a + 0.16), 1.3);
+      const exit = 1 - easeInCubic(seg(t, active.b - 0.12, active.b));
+      const sc = lerp(0.92, 1.0, enter);
+      const op = clamp(seg(t, active.a, active.a + 0.1) * exit);
+      const dy = lerp(16, 0, easeOutCubic(seg(t, active.a, active.a + 0.14)));
+
+      return `
+        <g transform="translate(0, ${f2(dy)})">
+          <rect x="75" y="1388" width="930" height="176" rx="18" fill="#14101A" opacity="${f2(0.42 * op)}"/>
+          ${renderCaptionLine(active.l1, 1458, active.hi, active.col, sc, op)}
+          ${renderCaptionLine(active.l2, 1528, active.hi, active.col, sc, op)}
+        </g>`;
+    }
+
+    // =========================================================================
+    // 5. SIX CINEMATIC SCENES (Pure Functions of Time t in [0, 30])
+    // =========================================================================
+    const elSky = document.getElementById("scene-sky");
+    const elCam = document.getElementById("camera-rig");
+    const elFar = document.getElementById("layer-far");
+    const elMid = document.getElementById("layer-mid");
+    const elHero = document.getElementById("layer-hero");
+    const elFg = document.getElementById("layer-fg");
+    const elAtmos = document.getElementById("layer-atmos");
+    const elWipe = document.getElementById("layer-wipe");
+    const elUi = document.getElementById("layer-ui");
+    const elBoil = document.getElementById("boil-turb");
+    const elBoilFine = document.getElementById("boil-turb-fine");
+    const bFar = document.getElementById("blur-far");
+    const bMid = document.getElementById("blur-mid");
+    const bHero = document.getElementById("blur-hero");
+    const bFg = document.getElementById("blur-fg");
+
+    function setDOF(far, mid, hero, fg) {
+      bFar.setAttribute("stdDeviation", f2(far));
+      bMid.setAttribute("stdDeviation", f2(mid));
+      bHero.setAttribute("stdDeviation", f2(hero));
+      bFg.setAttribute("stdDeviation", f2(fg));
+    }
+
+    function setCamera(tx, ty, zoom, rot = 0) {
+      elCam.setAttribute(
+        "transform",
+        `translate(540,960) rotate(${f2(rot)}) scale(${f2(zoom)}) translate(${f2(-540 + tx)},${f2(-960 + ty)})`
+      );
+    }
+
+    // SCENE 1 (0.0 – 4.5s): 150,000 Soldiers Converging on Lone Fortress
+    function renderScene1(t, lt) {
+      elSky.innerHTML = `<rect width="1080" height="1920" fill="url(#sky-siege)"/>
+        <circle cx="770" cy="480" r="240" fill="url(#sun-orb)" opacity="0.45"/>`;
+
+      // Rapid dramatic pull-back from tight blades to massive epic army scale
+      const pull = easeOutExpo(seg(lt, 0.35, 3.6));
+      const zoom = lerp(1.58, 1.0, pull);
+      const panY = lerp(85, 0, pull);
+      const [sx, sy] = shakeXY(lt, 0.0, 0.45, 7);
+      setCamera(sx, panY + sy, zoom, lerp(-1.2, 0, pull));
+      setDOF(lerp(6, 1.2, pull), lerp(3, 0, pull), 0, lerp(0, 2.2, pull));
+
+      // Far mountains + lone hill fortress silhouette
+      let far = mountainRange(1060, 10, "#232136", 310, 8, lerp(-30, 15, pull));
+      far += mountainRange(1180, 42, "#2F263A", 220, 9, lerp(20, -25, pull));
+      // Distant lit fortress sitting alone on central cliff
+      far += `
+        <g transform="translate(540, 825) scale(0.9)" filter="url(#ink-boil-fine)">
+          <path d="M-190,140 L-135,0 L135,0 L190,140 Z" fill="#231D2B" stroke="${INK}" stroke-width="4"/>
+          <rect x="-112" y="-70" width="224" height="72" fill="#372B3B" stroke="${INK}" stroke-width="4"/>
+          <rect x="-26" y="-42" width="52" height="44" rx="22" fill="#F2B857" opacity="0.85"/>
+          <rect x="-58" y="-128" width="116" height="58" fill="#7C221E" stroke="${INK}" stroke-width="4"/>
+          ${pagodaRoof(0, -124, 98, 42, "#1C1725", "#4A3C54")}
+        </g>`;
+      elFar.innerHTML = far;
+
+      // Midground marching sea of spear tips & helmets
+      const march = lt * 46;
+      let mid = `<g filter="url(#ink-boil-fine)">`;
+      mid += `<path d="M-80,1150 Q540,1095 1160,1150 L1160,1960 L-80,1960 Z" fill="#1C1724"/>`;
+      for (let row = 0; row < 3; row++) {
+        const ry = 1135 + row * 110;
+        const cnt = 26;
+        for (let i = 0; i < cnt; i++) {
+          const sxPos = -40 + i * 46 + (row % 2) * 20;
+          const bob = Math.sin(t * 7.5 + i * 1.1 + row * 2) * 5;
+          const lean = -6 + hash(i * 7 + row) * 12;
+          const h = 155 + row * 38 + hash(i * 13 + row) * 42;
+          mid += `<line x1="${f2(sxPos)}" y1="${f2(ry + 40 + bob)}" x2="${f2(sxPos + lean)}" y2="${f2(ry - h + bob)}" stroke="#14101B" stroke-width="${3.2 + row * 1.2}"/>`;
+          mid += `<polygon points="${f2(sxPos + lean)},${f2(ry - h - 22 + bob)} ${f2(sxPos + lean - 5)},${f2(ry - h + 4 + bob)} ${f2(sxPos + lean + 5)},${f2(ry - h + 4 + bob)}" fill="#E7DFD2" opacity="${f2(0.55 + row * 0.18)}"/>`;
+        }
+      }
+      mid += `</g>`;
+      elMid.innerHTML = mid;
+
+      // Hero layer: towering billowing crimson war banners with calligraphic wind motion
+      let hero = `<g filter="url(#ink-boil)">`;
+      const banners = [
+        { x: 175, y: 890, h: 520, w: 155, ph: 0 },
+        { x: 890, y: 920, h: 490, w: 148, ph: 1.8 },
+        { x: 350, y: 1060, h: 360, w: 112, ph: 3.1 }
+      ];
+      banners.forEach((b) => {
+        const w1 = Math.sin(t * 5.2 + b.ph) * 24;
+        const w2 = Math.sin(t * 5.2 + b.ph - 1.1) * 38;
+        const dFlag = `M${b.x},${b.y}
+          Q${f2(b.x - b.w * 0.5)},${f2(b.y + 30 + w1)} ${f2(b.x - b.w + w2)},${f2(b.y + 42 + w1)}
+          L${f2(b.x - b.w * 0.85 + w2)},${f2(b.y + b.h * 0.54 + w1)}
+          Q${f2(b.x - b.w * 0.4)},${f2(b.y + b.h * 0.56)} ${b.x},${f2(b.y + b.h * 0.5)} Z`;
+        hero += `<line x1="${b.x}" y1="${b.y - 38}" x2="${b.x}" y2="1950" stroke="${INK}" stroke-width="11"/>`;
+        hero += pathTag(dFlag, CRIMSON, INK, 6);
+        hero += `<circle cx="${f2(b.x - b.w * 0.45 + w1 * 0.35)}" cy="${f2(b.y + b.h * 0.25 + w1 * 0.5)}" r="${f2(b.w * 0.22)}" fill="none" stroke="${GOLD}" stroke-width="5" opacity="0.88"/>`;
+      });
+      hero += `</g>`;
+      elHero.innerHTML = hero;
+
+      // Foreground dramatic crossing spear blades framing shot 1
+      const bladeSplit = easeOutExpo(seg(lt, 0.25, 2.2));
+      const bOff = lerp(0, 290, bladeSplit);
+      elFg.innerHTML = `
+        <g filter="url(#ink-boil)">
+          <polygon points="${f2(-40 - bOff)},1650 ${f2(465 - bOff)},340 ${f2(515 - bOff)},210 ${f2(502 - bOff)},370 ${f2(55 - bOff)},1720" fill="#E8E1D4" stroke="${INK}" stroke-width="7"/>
+          <polygon points="${f2(1120 + bOff)},1620 ${f2(610 + bOff)},370 ${f2(562 + bOff)},240 ${f2(575 + bOff)},395 ${f2(1025 + bOff)},1695" fill="#CFC6B8" stroke="${INK}" stroke-width="7"/>
+        </g>`;
+
+      elAtmos.innerHTML = drawGodRays(t, 0.35, -18) + drawParticles(t, 28, "#FF9A4D", 450, 1750, -68, -32, 5.2);
+
+      // Whip-pan smear out at end of Scene 1 (4.22–4.5s)
+      const whip = seg(lt, 4.22, 4.5);
+      elWipe.innerHTML = whip > 0 ? `<rect x="${f2(lerp(1120, -180, easeInCubic(whip)))}" y="0" width="1360" height="1920" fill="${INK}" opacity="${f2(0.88 * whip)}"/>` : "";
+    }
+
+    // SCENE 2 (4.5 – 9.5s): Cinema Rack Focus -> Massive Wide-Open Gates & Two Sweepers
+    function renderScene2(t, lt) {
+      elSky.innerHTML = `<rect width="1080" height="1920" fill="url(#sky-gate)"/>`;
+
+      // Smooth push-in + cinema RACK FOCUS (0.0–1.8s: FG sharp, Gate blurred -> 1.8–2.8s: Rack snaps sharp on Open Gate!)
+      const rack = easeInOut(seg(lt, 1.35, 2.45));
+      const push = easeOutCubic(seg(lt, 0, 5.0));
+      setCamera(lerp(18, 0, push), lerp(10, -28, push), lerp(1.02, 1.12, push), 0);
+      setDOF(lerp(10, 1.5, rack), lerp(9, 0, rack), lerp(11, 0, rack), lerp(0, 15, rack));
+
+      // Far golden courtyard visible through the wide-open archway
+      elFar.innerHTML = `
+        <g filter="url(#ink-boil-fine)">
+          <rect x="240" y="760" width="600" height="620" fill="#F2C88B"/>
+          ${mountainRange(1080, 99, "#C9895B", 130, 6, 0)}
+          <rect x="240" y="1090" width="600" height="300" fill="#D5A66D"/>
+          <!-- Empty sunlit street receding inside -->
+          <polygon points="485,1090 595,1090 830,1410 250,1410" fill="#ECD09A" opacity="0.85"/>
+        </g>`;
+
+      // Midground monumental fortress walls + massive swung-open vermilion doors
+      const doorAngle = easeOutCubic(seg(lt, 1.6, 3.3));
+      const doorW = lerp(165, 118, doorAngle);
+      elMid.innerHTML = `
+        <g filter="url(#ink-boil)">
+          <!-- Stone city ramparts -->
+          <path d="M-40,560 L1120,560 L1120,1410 L760,1410 L760,910 Q760,720 540,720 Q320,720 320,910 L320,1410 L-40,1410 Z" fill="url(#stone-wall)" stroke="${INK}" stroke-width="6"/>
+          <!-- Crenellations -->
+          ${Array.from({ length: 10 }, (_, i) => `<rect x="${20 + i * 112}" y="510" width="70" height="54" fill="#3D3847" stroke="${INK}" stroke-width="5"/>`).join("")}
+          <!-- Watchtower silhouette perched above -->
+          <rect x="310" y="340" width="460" height="172" fill="#8C231D" stroke="${INK}" stroke-width="5.5"/>
+          ${pagodaRoof(540, 345, 340, 115, "#231D2D", "#4F4260")}
+          <!-- Open vermilion gate doors folded outward with gold studs -->
+          <polygon points="320,860 ${f2(320 + doorW)},895 ${f2(320 + doorW)},1380 320,1410" fill="#A62820" stroke="${INK}" stroke-width="6"/>
+          <polygon points="760,860 ${f2(760 - doorW)},895 ${f2(760 - doorW)},1380 760,1410" fill="#A62820" stroke="${INK}" stroke-width="6"/>
+          <!-- Stone plaza floor -->
+          <rect x="-60" y="1395" width="1200" height="580" fill="#9A7E66" stroke="${INK}" stroke-width="5"/>
+          <path d="M320,1400 L760,1400 L960,1920 L120,1920 Z" fill="#C4A47E" opacity="0.55"/>
+          ${drawLantern(245, 570, 0.85, Math.sin(t * 2.1) * 5, 0.9)}
+          ${drawLantern(835, 570, 0.85, Math.sin(t * 2.1 + 1.4) * 5, 0.9)}
+        </g>`;
+
+      // Hero layer: two tiny relaxed sweepers casually brushing dust at the open gate
+      elHero.innerHTML =
+        drawSweeper(468, 1345, 1.05, 1, t, 0) +
+        drawSweeper(622, 1360, 0.96, -1, t, 2.3);
+
+      // Foreground framing crimson pillar & warlord shoulder silhouette (starts sharp, blurs during rack focus!)
+      elFg.innerHTML = `
+        <g filter="url(#ink-boil)">
+          <rect x="-25" y="-40" width="165" height="2000" fill="url(#crimson-pillar)" stroke="${INK}" stroke-width="7"/>
+          <path d="M845,1960 L880,1440 Q940,1290 1120,1310 L1120,1960 Z" fill="#17131E"/>
+        </g>`;
+
+      elAtmos.innerHTML = drawGodRays(t, 0.62, -26) + drawParticles(t, 24, "#FDE8B4", 680, 1520, 18, -14, 4.5);
+
+      // Clean whip entrance flash from Scene 1
+      const wIn = 1 - easeOutCubic(seg(lt, 0, 0.25));
+      elWipe.innerHTML = wIn > 0 ? `<rect x="${f2(lerp(-1400, 0, wIn))}" y="0" width="1400" height="1920" fill="${INK}" opacity="${f2(0.85 * wIn)}"/>` : "";
+    }
+
+    // SCENE 3 (9.5 – 15.5s): Continuous Vertical Tilt-Up -> Strategist Playing Guqin + Sound Ripples
+    function renderScene3(t, lt) {
+      elSky.innerHTML = `<rect width="1080" height="1920" fill="url(#sky-tower)"/>
+        <circle cx="830" cy="390" r="95" fill="#F9E9C6" opacity="0.88" filter="url(#soft-glow)"/>`;
+
+      // Smooth architectural vertical tilt-up from lower balcony up onto the calm Strategist
+      const tilt = easeInOut(seg(lt, 0.0, 2.2));
+      const slowDrift = easeOutCubic(seg(lt, 2.2, 6.0));
+      setCamera(0, lerp(-360, 35, tilt) + lerp(0, 22, slowDrift), lerp(1.06, 1.15, slowDrift), 0);
+      setDOF(2.0, 0, 0, 1.2);
+
+      // Far twilight clouds & distant silhouettes
+      const cloudShift = lt * 14;
+      elFar.innerHTML = `
+        <g opacity="0.45">
+          <path d="M${f2(-100 + cloudShift)},560 Q140,510 380,555 Q620,505 890,550 L1220,565 L1220,660 L-100,660 Z" fill="#5D4966"/>
+          <path d="M${f2(-180 - cloudShift * 0.7)},790 Q200,745 560,785 Q840,740 1200,790 L1200,880 L-180,880 Z" fill="#8E5959"/>
+        </g>
+        ${mountainRange(1580, 140, "#242136", 260, 7, 0)}`;
+
+      // Midground watchtower wooden pavilion framing the Strategist
+      elMid.innerHTML = `
+        <g filter="url(#ink-boil)">
+          <!-- Tower back pillars & crimson wooden lattice screen -->
+          <rect x="135" y="540" width="66" height="900" fill="url(#crimson-pillar)" stroke="${INK}" stroke-width="5.5"/>
+          <rect x="879" y="540" width="66" height="900" fill="url(#crimson-pillar)" stroke="${INK}" stroke-width="5.5"/>
+          <rect x="195" y="1095" width="690" height="320" fill="#541E1C" stroke="${INK}" stroke-width="5"/>
+          <!-- Decorative red balustrade lattice -->
+          ${Array.from({ length: 8 }, (_, i) => `<rect x="${222 + i * 82}" y="1125" width="54" height="120" fill="none" stroke="#C94534" stroke-width="6"/>`).join("")}
+          <!-- Grand overarching pagoda roof -->
+          ${pagodaRoof(540, 560, 520, 195, "#1E1929", "#4B3E5E")}
+          <!-- Upper beam & golden plaque -->
+          <rect x="120" y="555" width="840" height="46" fill="#6F1D1B" stroke="${INK}" stroke-width="5"/>
+          ${drawLantern(255, 600, 1.0, Math.sin(t * 1.9) * 6, 0.95)}
+          ${drawLantern(825, 600, 1.0, Math.sin(t * 1.9 + 1.7) * 6, 0.95)}
+          <!-- Stone parapet wall below for the tilt-up -->
+          <rect x="-40" y="1280" width="1160" height="720" fill="url(#stone-wall)" stroke="${INK}" stroke-width="6"/>
+        </g>`;
+
+      // Concentric calligraphic golden sound-wave ripples pulsing out from the guqin!
+      let ripples = "";
+      for (let i = 0; i < 4; i++) {
+        const p = ((lt * 0.65 + i * 0.25) % 1);
+        const rx = lerp(65, 510, easeOutCubic(p));
+        const ry = rx * 0.42;
+        const op = Math.sin(p * Math.PI) * 0.68;
+        ripples += `<ellipse cx="540" cy="1085" rx="${f2(rx)}" ry="${f2(ry)}" fill="none" stroke="${GOLD}" stroke-width="${f2(lerp(8, 2, p))}" opacity="${f2(op)}" filter="url(#soft-glow)"/>`;
+      }
+
+      // Hero: Strategist seated peacefully playing guqin
+      elHero.innerHTML = ripples + drawStrategistSeated(540, 935, 1.38, t, lt);
+
+      // Foreground swaying dark pine bough framing bottom-left
+      const pineSway = Math.sin(t * 1.6) * 10;
+      const pineBranch = brushPath([
+        [-40, 1460, 0.9],
+        [95, 1380 + pineSway * 0.4, 0.7],
+        [235, 1330 + pineSway, 0.35]
+      ], { size: 28, taperStart: 0.05, taperEnd: 0.4 });
+      elFg.innerHTML = `<g filter="url(#ink-boil)">${pathTag(pineBranch, "#191A24")}</g>`;
+
+      elAtmos.innerHTML = drawGodRays(t, 0.55, -20) + drawParticles(t, 30, "#FBE19C", 320, 1380, 14, -18, 4.2);
+      elWipe.innerHTML = "";
+    }
+
+    // SCENE 4 (15.5 – 21.5s): Smash Cut Warlord Close-Up -> Panic Take + Phantom Ambush Vision
+    function renderScene4(t, lt) {
+      elSky.innerHTML = `<rect width="1080" height="1920" fill="url(#sky-panic)"/>`;
+
+      // Aggressive zoom punch on the panic realization at lt = 1.8s + camera shake!
+      const panicZoom = easeOutExpo(seg(lt, 1.78, 2.35));
+      const [sx, sy] = shakeXY(lt, 0.0, 0.3, 12);
+      const [px, py] = shakeXY(lt, 1.8, 0.45, 14);
+      setCamera(sx + px, sy + py, lerp(1.0, 1.13, panicZoom), lerp(0, -1.5, panicZoom));
+      setDOF(lerp(2, 0, panicZoom), 0, 0, 0);
+
+      // Dramatic radiating speed/tension ink streaks behind the Warlord
+      let streaks = `<g opacity="${f2(0.18 + panicZoom * 0.48)}">`;
+      for (let i = 0; i < 24; i++) {
+        const ang = (i / 24) * Math.PI * 2 + lt * 0.12;
+        const r1 = 360 + hash(i * 9.3) * 120;
+        const r2 = 1280;
+        const x1 = 540 + Math.cos(ang) * r1;
+        const y1 = 880 + Math.sin(ang) * r1;
+        const x2 = 540 + Math.cos(ang) * r2;
+        const y2 = 880 + Math.sin(ang) * r2;
+        streaks += `<line x1="${f2(x1)}" y1="${f2(y1)}" x2="${f2(x2)}" y2="${f2(y2)}" stroke="#FF4A38" stroke-width="${f2(3 + hash(i) * 7)}"/>`;
+      }
+      streaks += "</g>";
+      elFar.innerHTML = streaks;
+
+      // Midground: Hallucinated PHANTOM AMBUSH ARCHERS flickering inside dark shadows (lt 2.2–5.8s)!
+      const ghostPop = easeOutCubic(seg(lt, 2.15, 2.65)) * (1 - seg(lt, 5.5, 6.0));
+      const flicker = 0.72 + 0.28 * Math.sin(t * 26);
+      let mid = "";
+      if (ghostPop > 0.02) {
+        const gOp = ghostPop * flicker * 0.92;
+        mid += drawPhantomArcher(165, 585, 1.25, 1, gOp);
+        mid += drawPhantomArcher(915, 595, 1.25, -1, gOp);
+        mid += drawPhantomArcher(205, 1140, 1.15, 1, gOp * 0.75);
+        mid += drawPhantomArcher(875, 1140, 1.15, -1, gOp * 0.75);
+      }
+      elMid.innerHTML = mid;
+
+      // Hero: Extreme Close-Up of the Warlord with acted panic take
+      elHero.innerHTML = drawWarlordCloseUp(540, 955, t, lt);
+      elFg.innerHTML = "";
+
+      // Red panic heartbeat vignette pulse
+      const pulse = panicZoom * (0.2 + 0.22 * Math.sin(t * 14));
+      elAtmos.innerHTML = `<rect width="1080" height="1920" fill="#B81D18" opacity="${f2(pulse)}" style="mix-blend-mode:multiply"/>` +
+        drawParticles(t, 20, "#FF6644", 200, 1600, 0, -48, 5);
+      elWipe.innerHTML = "";
+    }
+
+    // SCENE 5 (21.5 – 26.0s): Full Retreat — Banners Whip Left + Fast Dust Clouds + Dry-Brush Ink Wipe
+    function renderScene5(t, lt) {
+      elSky.innerHTML = `<rect width="1080" height="1920" fill="url(#sky-retreat)"/>`;
+
+      const flee = easeInCubic(seg(lt, 0.4, 4.1));
+      setCamera(lerp(0, -65, flee), 0, lerp(1.06, 1.0, easeOutCubic(seg(lt, 0, 1.5))), 0);
+      setDOF(1.5, 0, 0, 1.8);
+
+      // Far mountains & fortress safely remaining behind on the right
+      elFar.innerHTML = mountainRange(1020, 77, "#2E2436", 240, 8, lerp(0, 45, flee)) + `
+        <g transform="translate(${f2(820 + flee * 40)}, 835) scale(0.75)" filter="url(#ink-boil-fine)">
+          <rect x="-110" y="-68" width="220" height="72" fill="#372B3B" stroke="${INK}" stroke-width="4"/>
+          <rect x="-56" y="-122" width="112" height="54" fill="#8C231D" stroke="${INK}" stroke-width="4"/>
+          ${pagodaRoof(0, -118, 96, 40, "#1E1928", "#4A3C54")}
+        </g>`;
+
+      // Midground retreating spear forest & wheeling crimson banners rushing LEFT!
+      const runX = -lerp(0, 920, flee);
+      let mid = `<g transform="translate(${f2(runX)}, 0)" filter="url(#ink-boil)">`;
+      mid += `<path d="M-400,1180 L2400,1180 L2400,1960 L-400,1960 Z" fill="#1C1724"/>`;
+      for (let i = 0; i < 34; i++) {
+        const sx = 60 + i * 54;
+        const bob = Math.sin(t * 14 + i * 1.4) * 14;
+        const tilt = -26 - hash(i * 5.1) * 18;
+        mid += `<line x1="${f2(sx)}" y1="${f2(1280 + bob)}" x2="${f2(sx + tilt)}" y2="${f2(930 + bob)}" stroke="${INK}" stroke-width="6"/>`;
+        mid += `<polygon points="${f2(sx + tilt)},${f2(905 + bob)} ${f2(sx + tilt - 6)},${f2(938 + bob)} ${f2(sx + tilt + 6)},${f2(938 + bob)}" fill="#E7DFD2"/>`;
+      }
+      // Three fleeing banners whipped backward toward the right as they run left
+      [340, 760, 1240].forEach((bx, idx) => {
+        const w = Math.sin(t * 10 + idx) * 26;
+        const flag = `M${bx},860 Q${bx + 110},${f2(885 + w)} ${bx + 215},${f2(855 - w)} L${bx + 195},${f2(1045 - w)} Q${bx + 90},${f2(1070 + w)} ${bx},1045 Z`;
+        mid += `<line x1="${bx}" y1="810" x2="${bx - 30}" y2="1550" stroke="${INK}" stroke-width="11"/>`;
+        mid += pathTag(flag, CRIMSON, INK, 6);
+      });
+      mid += "</g>";
+      elMid.innerHTML = mid;
+
+      // Hero layer: stylized billowing ink-wash retreat dust clouds rolling across ground
+      let dust = `<g filter="url(#ink-boil)">`;
+      for (let i = 0; i < 11; i++) {
+        const cx = 1150 - ((lt * 340 + i * 175) % 1650);
+        const cy = 1230 + (i % 3) * 62 + Math.sin(t * 5 + i) * 14;
+        const r = 75 + hash(i * 19.3) * 85;
+        dust += `<circle cx="${f2(cx)}" cy="${f2(cy)}" r="${f2(r)}" fill="#D7B18A" stroke="${INK}" stroke-width="4" opacity="0.82"/>`;
+      }
+      dust += "</g>";
+      elHero.innerHTML = dust;
+      elFg.innerHTML = "";
+      elAtmos.innerHTML = drawParticles(t, 32, "#F2D2A2", 750, 1520, -190, -25, 6);
+
+      // Diagonal dry-brush ink wipe into Scene 6 (lt 3.95 – 4.5s)
+      const wp = seg(lt, 3.95, 4.5);
+      if (wp > 0) {
+        const wx = lerp(1480, -320, easeInCubic(wp));
+        let strokes = "";
+        for (let i = 0; i < 7; i++) {
+          const yOff = i * 310;
+          const sp = brushPath([
+            [wx + 900, yOff - 140, 0.9],
+            [wx + 200, yOff + 80, 1.0],
+            [wx - 500, yOff + 280, 0.7]
+          ], { size: 390, taperStart: 0.05, taperEnd: 0.15 });
+          strokes += pathTag(sp, INK);
+        }
+        elWipe.innerHTML = strokes;
+      } else {
+        elWipe.innerHTML = "";
+      }
+    }
+
+    // SCENE 6 (26.0 – 30.0s): Golden Sunrise Silhouette + Prestige Title Reveal & Crimson Seal
+    function renderScene6(t, lt) {
+      elSky.innerHTML = `<rect width="1080" height="1920" fill="url(#sky-dawn)"/>`;
+
+      const rise = easeOutCubic(seg(lt, 0.0, 3.8));
+      setCamera(0, lerp(30, -12, rise), lerp(1.02, 1.09, rise), 0);
+      setDOF(1.2, 0, 0, 0);
+
+      // Blazing sunrise orb expanding behind the watchtower
+      const sunY = lerp(1080, 845, rise);
+      elFar.innerHTML = `
+        <circle cx="540" cy="${f2(sunY)}" r="${f2(lerp(240, 380, rise))}" fill="url(#sun-orb)"/>
+        <circle cx="540" cy="${f2(sunY)}" r="158" fill="#FFF2CA" opacity="0.94"/>
+        ${mountainRange(1380, 210, "#5B2F37", 210, 8, 0)}
+        ${mountainRange(1510, 240, "#311C28", 160, 7, 0)}`;
+
+      // Midground majestic silhouette of the watchtower & wide-open empty gate below
+      elMid.innerHTML = `
+        <g filter="url(#ink-boil)">
+          <path d="M120,1960 L195,1260 L885,1260 L960,1960 Z" fill="#1F1522" stroke="${INK}" stroke-width="5"/>
+          <!-- Golden glow pouring through the empty open gate below -->
+          <path d="M450,1960 L450,1620 Q450,1510 540,1510 Q630,1510 630,1620 L630,1960 Z" fill="#F2B85B" opacity="0.68"/>
+          <rect x="275" y="1010" width="530" height="252" fill="#291825" stroke="${INK}" stroke-width="5"/>
+          ${pagodaRoof(540, 1020, 415, 138, "#18111D", "#3B2635")}
+        </g>`;
+
+      // Hero: Strategist standing tall in backlit silhouette slowly opening & waving feathered fan
+      const fanWave = Math.sin(t * 2.8) * 16;
+      const robeFlutter = Math.sin(t * 3.1) * 12;
+      const cape = `M480,1040 Q${f2(420 + robeFlutter)},1150 ${f2(435 + robeFlutter)},1255 L645,1255 Q650,1150 598,1040 Z`;
+      const fan = `
+        <g transform="translate(596, 1110) rotate(${f2(-22 + fanWave)})">
+          <line x1="0" y1="0" x2="62" y2="-45" stroke="#F8E2B0" stroke-width="5"/>
+          <path d="M22,-18 Q62,-92 108,-55 Q92,-12 45,-5 Z" fill="#FAF0D7" stroke="${INK}" stroke-width="4"/>
+        </g>`;
+      elHero.innerHTML = `
+        <g filter="url(#ink-boil)">
+          ${pathTag(cape, "#18121E", "#F4B95A", 3.5)}
+          <circle cx="540" cy="996" r="28" fill="#18121E" stroke="#F4B95A" stroke-width="3"/>
+          <path d="M518,984 L524,948 Q540,938 556,948 L562,984 Z" fill="#18121E" stroke="#F4B95A" stroke-width="2.5"/>
+          ${fan}
+        </g>`;
+      elFg.innerHTML = "";
+
+      elAtmos.innerHTML = drawGodRays(t, 0.78, 12) + drawParticles(t, 36, "#FFF2C8", 180, 1550, 16, -24, 5);
+
+      // Dry-brush wipe clearing out at start of Scene 6 (lt 0.0 – 0.42s)
+      const wOut = 1 - easeOutCubic(seg(lt, 0.0, 0.42));
+      if (wOut > 0.01) {
+        const wx = lerp(-1280, -320, wOut);
+        let strokes = "";
+        for (let i = 0; i < 7; i++) {
+          const yOff = i * 310;
+          const sp = brushPath([
+            [wx + 900, yOff - 140, 0.9],
+            [wx + 200, yOff + 80, 1.0],
+            [wx - 500, yOff + 280, 0.7]
+          ], { size: 390, taperStart: 0.05, taperEnd: 0.15 });
+          strokes += pathTag(sp, INK);
+        }
+        elWipe.innerHTML = strokes;
+      } else {
+        elWipe.innerHTML = "";
+      }
+    }
+
+    // PRESTIGE TITLE CARD & VERMILION HANKO SEAL STAMP (28.05 – 30.0s)
+    function renderPrestigeTitle(t) {
+      if (t < 28.0) return "";
+      const lt = t - 28.0;
+      const subOp = easeOutCubic(seg(lt, 0.05, 0.35));
+      const nameEnter = easeOutBack(seg(lt, 0.22, 0.62), 1.35);
+      const nameOp = easeOutCubic(seg(lt, 0.2, 0.45));
+      const lineW = lerp(0, 440, easeOutExpo(seg(lt, 0.38, 0.78)));
+
+      // Crimson seal stamps down with crisp anticipation + overshoot
+      const sealP = seg(lt, 0.62, 0.92);
+      const sealSc = sealP > 0 ? lerp(2.2, 1.0, easeOutBack(sealP, 1.4)) : 0;
+      const sealOp = clamp(seg(lt, 0.62, 0.72));
+
+      return `
+        <g>
+          <rect x="85" y="250" width="910" height="390" rx="22" fill="#18121E" opacity="${f2(0.56 * subOp)}"/>
+          <text x="540" y="338" font-size="44" fill="#F4E3C1" letter-spacing="12" opacity="${f2(subOp)}" class="title-serif">HIS NAME WAS</text>
+          <g transform="translate(540,468) scale(${f2(lerp(0.86, 1.0, nameEnter))}) translate(-540,-468)" opacity="${f2(nameOp)}">
+            <text x="540" y="468" font-size="112" fill="url(#gold-metal)" stroke="${INK}" stroke-width="14" letter-spacing="6" class="title-serif">ZHUGE LIANG</text>
+          </g>
+          <rect x="${f2(540 - lineW / 2)}" y="512" width="${f2(lineW)}" height="5" rx="2.5" fill="${GOLD}" opacity="${f2(nameOp)}"/>
+          <text x="540" y="572" font-size="30" fill="#E9CBA0" letter-spacing="6" opacity="${f2(subOp * 0.9)}" class="title-serif">THE EMPTY FORT STRATEGY · 228 AD</text>
+
+          <!-- Authentic Vector Vermilion Hanko Seal Stamp (孔明) -->
+          ${sealOp > 0 ? `
+          <g transform="translate(888, 535) rotate(-7) scale(${f2(sealSc)})" opacity="${f2(sealOp)}" filter="url(#ink-boil-fine)">
+            <rect x="-46" y="-46" width="92" height="92" rx="8" fill="#C42B23" stroke="#FAF0D8" stroke-width="3.5"/>
+            <rect x="-38" y="-38" width="76" height="76" rx="4" fill="none" stroke="#FAF0D8" stroke-width="2.5"/>
+            <!-- Stylized seal-script strokes inside stamp -->
+            <path d="M-24,-22 L-4,-22 L-14,-8 L-14,18 M-26,4 L-2,-2 M6,-22 L6,14 Q6,24 18,24 L26,24 L26,12" fill="none" stroke="#FAF0D8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>` : ""}
+        </g>`;
+    }
+
+    // =========================================================================
+    // 6. MASTER DETERMINISTIC FRAME RENDERER + HYPERFRAMES TIMELINE CONTRACT
+    // =========================================================================
+    function renderAt(rawTime) {
+      const t = clamp(Number(rawTime) || 0, 0, 30);
+
+      // Update boiling ink seed "on twos" (12 FPS boil over 24 FPS video)
+      const boilFrame = Math.floor(t * 12);
+      elBoil.setAttribute("seed", String(1 + (boilFrame % 97)));
+      elBoilFine.setAttribute("seed", String(13 + (boilFrame % 89)));
+
+      if (t < 4.5) {
+        renderScene1(t, t);
+      } else if (t < 9.5) {
+        renderScene2(t, t - 4.5);
+      } else if (t < 15.5) {
+        renderScene3(t, t - 9.5);
+      } else if (t < 21.5) {
+        renderScene4(t, t - 15.5);
+      } else if (t < 26.0) {
+        renderScene5(t, t - 21.5);
+      } else {
+        renderScene6(t, t - 26.0);
+      }
+
+      elUi.innerHTML = renderCaptions(t) + renderPrestigeTitle(t);
+    }
+
+    // Initial synchronous draw so frame 0 is immediately visible
+    renderAt(0);
+
+    // HyperFrames seek protocol + direct seek helper
+    window.seek = renderAt;
+    window.addEventListener("hf-seek", function (e) {
+      if (e && e.detail && typeof e.detail.time === "number") {
+        renderAt(e.detail.time);
+      }
+    });
+
+    // HyperFrames GSAP paused master timeline (registered AFTER tween)
+    const clock = { t: 0 };
+    const tl = gsap.timeline({ paused: true });
+    tl.to(clock, {
+      t: 30,
+      duration: 30,
+      ease: "none",
+      onUpdate: function () {
+        renderAt(clock.t);
+      }
+    }, 0);
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["main"] = tl;
+  })();
+  </script>
+</body>
+</html>
